@@ -70,7 +70,7 @@ def _cleanup_mem(mem_id: str | None) -> None:
 
 @s.cmd("dl", match="end", suffix=None, auto_clear=False)
 def download_media(ctx):
-    source_text = f"{ctx.before} {ctx.args}".strip()
+    source_text = f"{ctx.before} {ctx.message.input}".strip()
     url = _extract_last_url(source_text)
     if not url or not _host_matches(url, _SUPPORTED_HOSTS):
         sdk.toast("No supported YT / FB / IG URL found")

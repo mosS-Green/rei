@@ -86,7 +86,7 @@ def _format_number(val: float) -> str:
     auto_clear=False,
 )
 def calculate(ctx):
-    expr = (ctx.args or "").strip()
+    expr = (ctx.message.input or "").strip()
     if not expr or not _HAS_OP_RE.search(expr):
         return
     normalized = expr.replace("^", "**")

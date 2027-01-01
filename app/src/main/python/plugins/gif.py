@@ -77,7 +77,7 @@ def _search(query: str) -> tuple[list[dict[str, str]], str | None]:
     return [], "Set TENOR_API_KEY or GIPHY_API_KEY in Modules → gif → Env"
 
 
-@s.cmd("gif", match="any", suffix=None, auto_clear=False)
+@s.cmd("gif", match="end", suffix=None, auto_clear=False)
 def open_gif_picker(ctx):
     sdk.overlay.show(
         _OVERLAY_ID,
@@ -92,20 +92,20 @@ def open_gif_picker(ctx):
     "gif_search",
     match="end",
     suffix=".",
-    pattern=r"(?:^|\s)\.gif\s+(.+)\.$",
+    pattern=r"(?:^|\s)(?:[^A-Za-z0-9\s]+)gif\s+(.+)\.$",
     auto_clear=False,
 )
 def search_gifs(ctx):
-    query = (ctx.args or "").strip()
+    query = (ctx.message.input or "").strip()
     if not query:
         return
     keep_before = (ctx.before or "")
     target_pkg = ctx.package
 
     # Remove only the trailing period so the query stays visible while picking.
-    raw_without_dot = f"{keep_before} .gif {query}" if keep_before and not keep_before.endswith(" ") else f"{keep_before}.gif {query}"
+    raw_without_dot = (ctx.message.text or "").rstrip(".")
     try:
-        ctx.set_text(raw_without_dot.lstrip() if not keep_before else raw_without_dot)
+        ctx.set_text(f"{keep_before}{raw_without_dot}")
     except SdkError:
         pass
 

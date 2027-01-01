@@ -57,7 +57,7 @@ def _compute_delay_seconds(hh: int, mm: int, days_ahead: int) -> tuple[float, da
     auto_clear=False,
 )
 def set_reminder(ctx):
-    token = (ctx.args or "").strip()
+    token = (ctx.message.input or "").strip()
     m = _TIME_RE.match(token)
     if not m:
         return
