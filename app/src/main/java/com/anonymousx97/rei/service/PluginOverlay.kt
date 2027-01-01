@@ -178,7 +178,7 @@ internal class PluginOverlay(
             elevation = dp(8).toFloat()
             setPadding(dp(16), dp(14), dp(16), dp(14))
             background = GradientDrawable().apply {
-                setColor(pal.card)
+                setColor(pal.cardBg)
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), pal.outline)
             }
@@ -284,7 +284,7 @@ internal class PluginOverlay(
             val obj = items.optJSONObject(i) ?: continue
             val itemId = obj.optString("id", "item_$i")
             val memId = obj.optString("mem_id", "")
-            val bytes = if (memId.isNotEmpty()) memStore.getBytes(memId) else null
+            val bytes = if (memId.isNotEmpty()) memStore.get(memId)?.bytes else null
             val bmp = if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size) else null
             if (bmp == null) continue
 

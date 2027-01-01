@@ -19,7 +19,7 @@ def test_all_builtins_load_and_execute_smoke(fake_bridge, tmp_path: Path):
     assert len(res["builtins"]) == 9
 
     by_cmd = {t["cmd"]: t["cmd_id"] for t in res["triggers"]}
-    for expected in ("ping", "undo", "copy", "cut", "paste", "replace", "dump", "py", "now"):
+    for expected in ("ping", "undo", "copy", "cut", "paste", "replace", "dump", "py", "rn", "irn", "srn"):
         assert expected in by_cmd
     assert "fg" not in by_cmd
     assert "jobs" not in by_cmd
@@ -100,12 +100,12 @@ def test_now_img_uses_non_sticker_mime_and_commit_media(fake_bridge, tmp_path: P
     fake_bridge.next_responses["imeCommitMedia"] = fake_bridge._ok({"committed": True, "accepted_mimes": ["image/webp"]})
     out = json.loads(
         dispatcher.dispatch_command(
-            by_cmd["now"],
+            by_cmd["irn"],
             json.dumps({
                 "id": "n1",
-                "cmd": "now",
-                "raw": ".now -img$",
-                "text": "-img",
+                "cmd": "irn",
+                "raw": ".irn",
+                "text": "",
                 "package": "com.whatsapp",
                 "chat": {"key": "Alice"},
             }),
@@ -122,12 +122,12 @@ def test_now_img_uses_non_sticker_mime_and_commit_media(fake_bridge, tmp_path: P
     fake_bridge.next_responses["memRenderCard"] = fake_bridge._err("action_failed", "render_failed")
     out_fail = json.loads(
         dispatcher.dispatch_command(
-            by_cmd["now"],
+            by_cmd["srn"],
             json.dumps({
                 "id": "n2",
-                "cmd": "now",
-                "raw": ".now -stk$",
-                "text": "-stk",
+                "cmd": "srn",
+                "raw": ".srn",
+                "text": "",
                 "package": "com.whatsapp",
             }),
         )
