@@ -88,7 +88,7 @@ class BackupArchiveTest {
             "pass123".toCharArray(),
             iterations = 10_000
         )
-        assertEquals(1, expRes.fileCount)
+        assertEquals(1 + ModuleStore.DEFAULT_PLUGINS.size, expRes.fileCount)
         assertEquals(1, expRes.envKeyCount)
         assertFalse(encFile.readText().contains("s3cr3t-value"))
 
