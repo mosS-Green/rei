@@ -2,9 +2,9 @@ ID = "now"
 NAME = "Now Playing"
 VERSION = "1.0.0"
 AUTHOR = "Rei"
-DESCRIPTION = "Insert track info (.now$), insert card image (.now -img$), or send sticker (.now -stk$)."
+DESCRIPTION = "Insert track info (.rn), insert card image (.irn), or send sticker (.srn)."
 ENABLED = True
-COMMANDS = ["now"]
+COMMANDS = ["rn", "irn", "srn"]
 
 import sdk
 from sdk.errors import PermissionDenied, SdkError
@@ -93,6 +93,17 @@ def _render_card(
                 "bold": True,
             }
         )
+    layers.append(
+        {
+            "type": "text",
+            "text": "Listening to",
+            "x": pad,
+            "y": pad + 40,
+            "max_w": content_w,
+            "size": 19,
+            "color": "#CCFFFFFF",
+        }
+    )
     if badge:
         layers.append(
             {
@@ -196,11 +207,7 @@ def _render_card(
     )
 
 
-@s.cmd("now", suffix="$", match="start")
-def now_playing(ctx):
-    want_stk = "-stk" in ctx.flags
-    want_img = "-img" in ctx.flags
-
+def _run_now_playing(ctx, *, want_img: bool, want_stk: bool) -> None:
     try:
         info = sdk.now_playing(include_art=(want_img or want_stk))
 
@@ -261,3 +268,18 @@ def now_playing(ctx):
                     sdk.mem.delete(mid)
                 except SdkError:
                     pass
+
+
+@s.cmd("rn", suffix=None, match="end")
+def now_text(ctx):
+    _run_now_playing(ctx, want_img=False, want_stk=False)
+
+
+@s.cmd("irn", suffix=None, match="end")
+def now_image(ctx):
+    _run_now_playing(ctx, want_img=True, want_stk=False)
+
+
+@s.cmd("srn", suffix=None, match="end")
+def now_sticker(ctx):
+    _run_now_playing(ctx, want_img=False, want_stk=True)

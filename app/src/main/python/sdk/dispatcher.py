@@ -27,6 +27,7 @@ class CommandEntry:
     auto_clear: bool
     handler: Callable[..., Any]
     doc: str = ""
+    pattern: str | None = None
 
     def __str__(self) -> str:
         info = dict(self.__dict__)
@@ -91,6 +92,7 @@ def register_command(
     match_mode: str,
     auto_clear: bool,
     handler: Callable[..., Any],
+    pattern: str | None = None,
 ) -> str:
     global _seq
     with _lock:
@@ -108,6 +110,7 @@ def register_command(
             auto_clear=auto_clear,
             handler=handler,
             doc=(handler.__doc__ or "").strip(),
+            pattern=pattern,
         )
         return cmd_id
 
@@ -147,6 +150,7 @@ def build_index(global_prefix: str = ".") -> dict[str, Any]:
                 "trigger": full_trigger,
                 "match": entry.match_mode,
                 "auto_clear": entry.auto_clear,
+                "pattern": entry.pattern,
             }
         )
     triggers.sort(key=lambda item: len(item["trigger"]), reverse=True)

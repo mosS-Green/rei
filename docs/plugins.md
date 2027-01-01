@@ -344,6 +344,46 @@ handle.edit(title="Download", body="Done!", progress=None)
 handle.cancel()
 ```
 
+### `sdk.overlay` (Minimal Floating Overlays)
+
+Display non-focusable Material 3 Expressive floating overlays (`24dp` card corners, `999dp` pill buttons, circular determinate/indeterminate progress ring, optional horizontal thumbnail strip). Uses `TYPE_APPLICATION_OVERLAY` when **Display Over Other Apps** (`SYSTEM_ALERT_WINDOW`) is granted, and falls back to `TYPE_ACCESSIBILITY_OVERLAY` otherwise.
+
+```python
+sdk.overlay.can_draw()  # -> bool
+
+handle = sdk.overlay.show(
+    "my_overlay",
+    title="Downloading…",
+    subtitle="42%",
+    progress=(42, 100, False),  # (current, max, indeterminate) or 0.0..1.0
+    buttons=[
+        sdk.overlay.OverlayButton("Save", on_save, id="save", style="tonal"),
+        sdk.overlay.OverlayButton("Share", on_share, id="share", style="filled"),
+    ],
+    items=[sdk.overlay.OverlayItem(id="1", mem_id=thumb_id, label="GIF")],  # optional
+    on_select=lambda item_id: ...,
+    on_dismiss=lambda: ...,
+    anchor="bottom",  # "input" | "top" | "bottom"
+    dismiss_on_action=True,
+    timeout_ms=60_000,
+)
+handle.dismiss()
+```
+
+### Regex Pattern Commands (`pattern=`)
+
+For suffixless end-of-line commands (like `calc` ending in `=` or `reminder` ending in `HHMMr`), pass `pattern=` alongside `suffix=` so matching stays O(1) on normal typing:
+
+```python
+@s.cmd("calc", match="end", suffix="=", pattern=r"([0-9(][0-9a-zA-Z\s+\-*/%^().,]*[0-9)%])\s*=$", auto_clear=False)
+def calculate(ctx):
+    ...
+```
+
+### `sdk.mem.put_bytes(data, mime_type, display_name)`
+
+Store raw bytes directly in RAM `MemStore` and return a `mem_id` (enforces global/module RAM quotas).
+
 ### `sdk.show_dialog` (IME / Overlay Prompt)
 
 Show a monochrome SwiftSlate confirmation prompt (up to 3 buttons) and block the calling background thread until tapped, dismissed, paused, or timed out. Both `MediaImeService` (docked single-pane / two-pane / floating transparent IME host) and the fallback frosted `TYPE_ACCESSIBILITY_OVERLAY` (`PromptOverlay`) share `PromptStyle.kt` + `PromptCardBuilder.kt`: borderless scrollable tonal text box (`radius=12dp`, `stroke=0`, read-only), optional reply quote strip above the box, dynamic optional `header`/`footer` pill rows, width-proportional scaling (`1.0x -> 1.25x`), and a horizontal pill row (`Reject | Insert | Send`, stacking vertically below `240dp`).

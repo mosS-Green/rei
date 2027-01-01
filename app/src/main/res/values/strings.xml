@@ -201,6 +201,8 @@
     <string name="media_ime_label" translatable="false">Rei Media Sender</string>
     <string name="settings_media_ime_title" translatable="false">Media Keyboard (Stickers)</string>
     <string name="settings_media_ime_desc" translatable="false">Optional keyboard used only to send stickers and media.</string>
+    <string name="settings_overlay_perm_title" translatable="false">Display Over Other Apps</string>
+    <string name="settings_overlay_perm_desc" translatable="false">Lets plugins show minimal floating overlays (progress, GIF picker, quick actions).</string>
     <string name="settings_perm_granted" translatable="false">Granted</string>
     <string name="settings_perm_grant" translatable="false">Grant</string>
     <string name="qs_dump_tile_label" translatable="false">Dump Screen</string>

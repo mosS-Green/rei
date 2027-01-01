@@ -19,6 +19,28 @@ class MemClient:
     def delete(self, mem_id: str) -> bool:
         return bool(_state.call_json("memDelete", mem_id, action="mem.delete"))
 
+    def put_bytes(
+        self,
+        data: bytes,
+        mime_type: str = "application/octet-stream",
+        display_name: str = "media.bin",
+    ) -> str:
+        """Store raw bytes directly in RAM MemStore and return the mem_id."""
+        import base64
+
+        scope = _state.get_scope()
+        b64 = base64.b64encode(data).decode("ascii")
+        return str(
+            _state.call_json(
+                "memPut",
+                scope.module_id,
+                b64,
+                str(mime_type),
+                str(display_name),
+                action="mem.put_bytes",
+            )
+        )
+
     def share_uri(self, mem_id: str, target_package: str | None = None) -> str:
         scope = _state.get_scope()
         return str(

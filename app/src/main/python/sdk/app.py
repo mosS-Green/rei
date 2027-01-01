@@ -36,6 +36,7 @@ class Session:
         suffix: str | None = None,
         match: str = "start",
         auto_clear: bool = True,
+        pattern: str | None = None,
     ) -> Callable[..., Any]:
         if not isinstance(name, str) or not _CMD_NAME_RE.match(name):
             raise ValueError(f"Invalid command name: {name!r}")
@@ -59,6 +60,7 @@ class Session:
                     match_mode=mode,
                     auto_clear=bool(auto_clear),
                     handler=handler,
+                    pattern=pattern if (isinstance(pattern, str) and pattern) else None,
                 )
             return handler
 

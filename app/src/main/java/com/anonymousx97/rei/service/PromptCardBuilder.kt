@@ -398,7 +398,7 @@ internal object PromptCardBuilder {
 
     private fun resolveSlotIcon(name: String?): Int? = when (name?.trim()?.lowercase()) {
         null, "", "none" -> null
-        "app", "rei", "ophis", "serpent", "cmd" -> R.drawable.ic_tile_active
+        "app", "rei", "ophis", "serpent", "cmd" -> R.drawable.ic_notification
         else -> null
     }
 

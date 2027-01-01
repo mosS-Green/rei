@@ -5,6 +5,7 @@ import com.anonymousx97.rei.R
 import com.anonymousx97.rei.py.HostBridge
 import com.anonymousx97.rei.py.SessionBridgeActions
 import com.anonymousx97.rei.service.OverlayToast
+import com.anonymousx97.rei.service.PluginOverlay
 import com.anonymousx97.rei.service.PromptStyle
 import com.anonymousx97.rei.service.ScreenshotCaptureResult
 import com.anonymousx97.rei.service.SnapshotBounds
@@ -27,7 +28,8 @@ internal fun buildPythonSessionActions(
     composerOps: SessionComposerOps,
     screenshotCapture: ScreenshotCapture,
     overlayToast: OverlayToast,
-    imeCommiter: ImeMediaCommiter
+    imeCommiter: ImeMediaCommiter,
+    pluginOverlay: PluginOverlay
 ): SessionBridgeActions = object : SessionBridgeActions {
     override fun captureScreenshot(
         bounds: SnapshotBounds?,
@@ -164,6 +166,29 @@ internal fun buildPythonSessionActions(
 
     override fun cancelNotification(notifId: Int): String =
         ctx.app.cancelCustomNotification(notifId)
+
+    override fun showOverlay(moduleId: String?, specJson: String): String {
+        if (ctx.isDestroyed() || ctx.securityGuard.isPaused()) {
+            return HostBridge.errJson(HostBridge.CODE_PAUSED, "paused")
+        }
+        val anchor = try {
+            val wantInput = org.json.JSONObject(specJson).optString("anchor", "bottom").equals("input", ignoreCase = true)
+            if (wantInput && Looper.myLooper() != Looper.getMainLooper()) {
+                PromptAnchorResolver.resolve(ctx.service, ctx.screenBridge, null).input
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+        val ok = pluginOverlay.show(specJson, anchor)
+        return if (ok) HostBridge.okJson(true) else HostBridge.errJson(HostBridge.CODE_ACTION_FAILED, "overlay_failed")
+    }
+
+    override fun dismissOverlay(overlayId: String): String {
+        pluginOverlay.dismiss(overlayId)
+        return HostBridge.okJson(true)
+    }
+
+    override fun canDrawOverlay(): Boolean = PluginOverlay.canDrawOverlays(ctx.service)
 
     override fun showDialog(moduleId: String?, specJson: String): String {
         if (ctx.isDestroyed() || ctx.securityGuard.isPaused()) {

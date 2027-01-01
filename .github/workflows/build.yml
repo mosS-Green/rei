@@ -13,9 +13,6 @@ on:
           - release
   push:
     branches: [main]
-    paths:
-      - 'version.txt'
-      - 'preview.txt'
     tags: ['v*']
   pull_request:
     branches: [main]
@@ -47,6 +44,7 @@ jobs:
     outputs:
       run_release: ${{ steps.resolve.outputs.run_release }}
       run_preview: ${{ steps.resolve.outputs.run_preview }}
+      commit_tag: ${{ steps.resolve.outputs.commit_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -67,6 +65,7 @@ jobs:
           set -euo pipefail
           RUN_RELEASE=false
           RUN_PREVIEW=false
+          COMMIT_TAG=""
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             if [[ "$DISPATCH_TYPE" == "release" ]]; then
               RUN_RELEASE=true
@@ -79,6 +78,14 @@ jobs:
             if [[ "$GIT_REF" == refs/tags/v* ]]; then
               RUN_RELEASE=true
             else
+              COMMIT_MSG=$(git log -1 --pretty=%B "$CUR_SHA" 2>/dev/null || true)
+              echo "Commit message: $COMMIT_MSG"
+              RAW_BRACKET=$(printf '%s\n' "$COMMIT_MSG" | grep -oE '\[([A-Za-z0-9][A-Za-z0-9._-]*)\]' | head -n1 | tr -d '[]' || true)
+              RAW_LOWER=$(printf '%s' "$RAW_BRACKET" | tr '[:upper:]' '[:lower:]')
+              if [[ -n "$RAW_BRACKET" && "$RAW_LOWER" != "skip" && "$RAW_LOWER" != "ci" && "$RAW_LOWER" != "no-ci" ]]; then
+                COMMIT_TAG="$RAW_BRACKET"
+                RUN_RELEASE=true
+              fi
               CHANGED=""
               if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "$BEFORE_SHA" 2>/dev/null; then
                 CHANGED=$(git diff --name-only "$BEFORE_SHA" "$CUR_SHA")
@@ -94,6 +101,7 @@ jobs:
           {
             echo "run_release=$RUN_RELEASE"
             echo "run_preview=$RUN_PREVIEW"
+            echo "commit_tag=$COMMIT_TAG"
           } >> "$GITHUB_OUTPUT"
 
   version:
@@ -106,6 +114,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,31 +129,48 @@ jobs:
         env:
           GIT_REF: ${{ github.ref }}
           GIT_REF_NAME: ${{ github.ref_name }}
+          COMMIT_TAG: ${{ needs.target.outputs.commit_tag }}
         run: |
           set -euo pipefail
-          FILE_VERSION=$(tr -d '[:space:]' < version.txt)
-          if ! [[ "$FILE_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Invalid version.txt '$FILE_VERSION' — expected MAJOR.MINOR.PATCH (e.g. 1.0.0)"
-            exit 1
-          fi
-          MAJOR="${BASH_REMATCH[1]}"
-          MINOR="${BASH_REMATCH[2]}"
-          FILE_PATCH="${BASH_REMATCH[3]}"
-          if [[ "$GIT_REF" == refs/tags/v* ]]; then
-            TAG="$GIT_REF_NAME"
-          else
-            LAST_PATCH=$(git tag -l "v${MAJOR}.${MINOR}.*" | grep -v beta | sed "s/v${MAJOR}\.${MINOR}\.//" | sort -n | tail -1 || true)
-            if [[ -n "$LAST_PATCH" && "$LAST_PATCH" -ge "$FILE_PATCH" ]]; then
-              PATCH=$((LAST_PATCH + 1))
+          IS_PRERELEASE=false
+          if [[ -n "$COMMIT_TAG" ]]; then
+            if [[ "$COMMIT_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              TAG="v${COMMIT_TAG}"
+              VERSION_NAME="$COMMIT_TAG"
             else
-              PATCH="$FILE_PATCH"
+              TAG="$COMMIT_TAG"
+              VERSION_NAME="${COMMIT_TAG#v}"
             fi
-            TAG="v${MAJOR}.${MINOR}.${PATCH}"
+          else
+            FILE_VERSION=$(tr -d '[:space:]' < version.txt)
+            if ! [[ "$FILE_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "::error::Invalid version.txt '$FILE_VERSION' — expected MAJOR.MINOR.PATCH (e.g. 1.0.0)"
+              exit 1
+            fi
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            FILE_PATCH="${BASH_REMATCH[3]}"
+            if [[ "$GIT_REF" == refs/tags/v* ]]; then
+              TAG="$GIT_REF_NAME"
+            else
+              LAST_PATCH=$(git tag -l "v${MAJOR}.${MINOR}.*" | grep -v beta | sed "s/v${MAJOR}\.${MINOR}\.//" | sort -n | tail -1 || true)
+              if [[ -n "$LAST_PATCH" && "$LAST_PATCH" -ge "$FILE_PATCH" ]]; then
+                PATCH=$((LAST_PATCH + 1))
+              else
+                PATCH="$FILE_PATCH"
+              fi
+              TAG="v${MAJOR}.${MINOR}.${PATCH}"
+            fi
+            VERSION_NAME="${TAG#v}"
+          fi
+          if printf '%s' "$TAG" | grep -iqE '(preview|alpha|beta|rc)'; then
+            IS_PRERELEASE=true
           fi
           {
             echo "tag=$TAG"
-            echo "version_name=${TAG#v}"
+            echo "version_name=$VERSION_NAME"
             echo "version_code=$(git rev-list --count HEAD)"
+            echo "is_prerelease=$IS_PRERELEASE"
           } >> "$GITHUB_OUTPUT"
 
   lint:
@@ -346,15 +372,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.version.outputs.tag }}
           TARGET: ${{ github.sha }}
+          IS_PRERELEASE: ${{ needs.version.outputs.is_prerelease }}
         run: |
           set -euo pipefail
+          EXTRA_ARGS=()
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            EXTRA_ARGS+=(--prerelease)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/Rei-*.apk artifacts/Rei-*.apk.sha256 --clobber
           else
             gh release create "$TAG" artifacts/Rei-*.apk artifacts/Rei-*.apk.sha256 \
               --target "$TARGET" \
               --title "Rei $TAG" \
-              --generate-notes
+              --generate-notes \
+              "${EXTRA_ARGS[@]}"
           fi
 
   # Side-by-side preview APK (com.anonymousx97.rei.preview), always debug-signed (never uses release keys).

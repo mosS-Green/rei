@@ -59,6 +59,7 @@ class ModuleStore(val pythonRoot: File) {
             "loader.py",
             "media.py",
             "notifications.py",
+            "overlay.py",
             "screen.py",
             "storage.py",
             "types.py"
@@ -74,6 +75,13 @@ class ModuleStore(val pythonRoot: File) {
             "ping" to "ping.py",
             "dump" to "dump.py",
             "now" to "now.py"
+        )
+
+        val DEFAULT_PLUGINS: Map<String, String> = mapOf(
+            "ytdlp" to "ytdlp.py",
+            "reminder" to "reminder.py",
+            "calc" to "calc.py",
+            "gif" to "gif.py"
         )
 
         val DEFAULT_BUNDLED_ADAPTERS: Map<String, String> = mapOf(
@@ -92,6 +100,7 @@ class ModuleStore(val pythonRoot: File) {
         ensureDirsLocked()
         seedResourceMapLocked(sdkRoot, SDK_FILES.associateWith { "/sdk/$it" })
         seedResourceMapLocked(builtinsRoot, DEFAULT_BUILTINS.values.associateWith { "/builtins/$it" })
+        seedResourceMapLocked(pluginsRoot, DEFAULT_PLUGINS.values.associateWith { "/plugins/$it" })
         seedResourceMapLocked(adaptersRoot, DEFAULT_BUNDLED_ADAPTERS.entries.associate { (pkg, res) -> "$pkg.py" to res })
     }
 
@@ -113,6 +122,7 @@ class ModuleStore(val pythonRoot: File) {
         val groups = listOf(
             Triple(SDK_DIR, sdkRoot, SDK_FILES.associateWith { "/sdk/$it" }),
             Triple(BUILTINS_DIR, builtinsRoot, DEFAULT_BUILTINS.values.associateWith { "/builtins/$it" }),
+            Triple(PLUGINS_DIR, pluginsRoot, DEFAULT_PLUGINS.values.associateWith { "/plugins/$it" }),
             Triple(ADAPTERS_DIR, adaptersRoot, DEFAULT_BUNDLED_ADAPTERS.entries.associate { (pkg, res) -> "$pkg.py" to res })
         )
 
@@ -155,6 +165,7 @@ class ModuleStore(val pythonRoot: File) {
     internal fun bundledResourceMap(): Map<String, String> = LinkedHashMap<String, String>().apply {
         for (name in SDK_FILES) put("$SDK_DIR/$name", "/sdk/$name")
         for (name in DEFAULT_BUILTINS.values) put("$BUILTINS_DIR/$name", "/builtins/$name")
+        for (name in DEFAULT_PLUGINS.values) put("$PLUGINS_DIR/$name", "/plugins/$name")
         for ((pkg, res) in DEFAULT_BUNDLED_ADAPTERS) put("$ADAPTERS_DIR/$pkg.py", res)
     }
 

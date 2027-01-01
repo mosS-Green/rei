@@ -243,15 +243,23 @@ internal fun ModulesScreen(
                         withContext(Dispatchers.IO) {
                             moduleRuntime.onModuleInstalled(result.config.id, prefix)
                         }
-                        statusMessage = if (securityGuard.isPaused()) {
-                            "${importOkTemplate.format(result.config.name)} · $importPausedHint"
+                        refreshList()
+                        val overlaps = conflictsByModule[result.config.id].orEmpty()
+                        if (overlaps.isNotEmpty()) {
+                            val summary = overlaps.joinToString(", ") { "${it.trigger} ↔ ${it.conflictsWith}" }
+                            statusMessage = "${importOkTemplate.format(result.config.name)} · Overlap detected: $summary"
+                            statusIsError = true
                         } else {
-                            importOkTemplate.format(result.config.name)
+                            statusMessage = if (securityGuard.isPaused()) {
+                                "${importOkTemplate.format(result.config.name)} · $importPausedHint"
+                            } else {
+                                importOkTemplate.format(result.config.name)
+                            }
+                            statusIsError = false
                         }
-                        statusIsError = false
                     }
                 }
-                refreshList()
+                if (result !is ModuleInstallResult.Success) refreshList()
             } catch (e: Exception) {
                 statusMessage = importErrTemplate.format(e.message ?: "I/O error")
                 statusIsError = true

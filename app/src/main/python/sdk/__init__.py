@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import _state, deps, dialog, dispatcher, errors, loader, notifications
+from . import _state, deps, dialog, dispatcher, errors, loader, notifications, overlay
 from .app import App, Session, app
 from .context import Context, NotifyHandle
 from .device import device
@@ -81,6 +81,7 @@ __all__ = [
     "node_action",
     "notifications",
     "now_playing",
+    "overlay",
     "screenshot",
     "show_dialog",
     "show_notification",

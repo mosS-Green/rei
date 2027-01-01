@@ -111,7 +111,7 @@ internal object SessionNotificationHelper {
             val pal = PromptStyle.palette(appContext)
             val accentColor = pal.primary
             val builder = NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_tile_active)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(accentColor)
                 .setContentTitle(appContext.getString(R.string.session_notif_title, session.trigger))
                 .setContentText(bodyText ?: appContext.getString(bodyRes))
@@ -170,7 +170,7 @@ internal object SessionNotificationHelper {
 
             val pal = PromptStyle.palette(appContext)
             val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_tile_active)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(pal.primary)
                 .setContentTitle(appContext.getString(R.string.session_notif_title_discarded, session.trigger))
                 .setContentText(reason)
@@ -210,7 +210,7 @@ internal object SessionNotificationHelper {
 
             val pal = PromptStyle.palette(appContext)
             val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_tile_active)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(pal.primary)
                 .setContentTitle(appContext.getString(R.string.dump_notif_title))
                 .setContentText(appContext.getString(R.string.dump_notif_body))
@@ -268,7 +268,7 @@ internal object SessionNotificationHelper {
             val priority = if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT
             val pal = PromptStyle.palette(appContext)
             val builder = NotificationCompat.Builder(appContext, channelId)
-                .setSmallIcon(R.drawable.ic_tile_active)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(pal.primary)
                 .setContentTitle(title)
                 .setContentText(body)

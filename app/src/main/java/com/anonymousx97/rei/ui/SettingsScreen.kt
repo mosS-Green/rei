@@ -40,6 +40,7 @@ import com.anonymousx97.rei.manager.SecurityGuard
 import com.anonymousx97.rei.module.ModuleLimits
 import com.anonymousx97.rei.service.MediaImeService
 import com.anonymousx97.rei.service.MediaNotificationListener
+import com.anonymousx97.rei.service.PluginOverlay
 import com.anonymousx97.rei.service.assistant.setClipboardText
 import com.anonymousx97.rei.storage.ConfinedStorage
 import com.anonymousx97.rei.ui.components.AppEntry
@@ -103,6 +104,7 @@ fun SettingsScreen(app: ReiApp, commandManager: CommandManager, securityGuard: S
     var dndAccessGranted by remember { mutableStateOf(app.deviceController.hasDndAccess()) }
     var notifAccessGranted by remember { mutableStateOf(MediaNotificationListener.hasNotificationAccess(context)) }
     var mediaImeEnabled by remember { mutableStateOf(MediaImeService.isImeEnabled(context)) }
+    var overlayGranted by remember { mutableStateOf(PluginOverlay.canDrawOverlays(context)) }
     val storagePermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -125,6 +127,7 @@ fun SettingsScreen(app: ReiApp, commandManager: CommandManager, securityGuard: S
             dndAccessGranted = app.deviceController.hasDndAccess()
             notifAccessGranted = MediaNotificationListener.hasNotificationAccess(context)
             mediaImeEnabled = MediaImeService.isImeEnabled(context)
+            overlayGranted = PluginOverlay.canDrawOverlays(context)
         }
     }
 
@@ -583,6 +586,27 @@ fun SettingsScreen(app: ReiApp, commandManager: CommandManager, securityGuard: S
                     try {
                         context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     } catch (_: Exception) {
+                    }
+                }
+            )
+            Spacer(modifier = Modifier.height(rhythm.formGap))
+            SlateDivider()
+            Spacer(modifier = Modifier.height(rhythm.formGap))
+            PermissionRow(
+                title = stringResource(R.string.settings_overlay_perm_title),
+                desc = stringResource(R.string.settings_overlay_perm_desc),
+                granted = overlayGranted,
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        } catch (_: Exception) {
+                        }
                     }
                 }
             )

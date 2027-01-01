@@ -24,8 +24,11 @@ internal data class ModuleCommandMatch(
     val suffix: String? = null,
     val matchMode: TriggerMatchMode = TriggerMatchMode.END,
     val autoClear: Boolean = true,
-    val span: TriggerSpan? = null
-)
+    val span: TriggerSpan? = null,
+    val pattern: String? = null
+) {
+    val compiledPattern: Regex? = pattern?.let { runCatching { Regex(it) }.getOrNull() }
+}
 
 sealed class ModuleCommandResult {
     data class Output(val text: String?, val acted: Boolean = false) : ModuleCommandResult()
@@ -440,8 +443,26 @@ internal class ModuleRuntime(
         for (match in candidates) {
             if (match.packageName != "*" && match.packageName != packageName) continue
             if (!isModulePackageAllowed(match.moduleId, packageName)) continue
-            val span = TriggerSpanMatcher.match(text, match.trigger, match.matchMode, match.suffix)
-                ?: continue
+            val regex = match.compiledPattern
+            val span = if (regex != null) {
+                val found = regex.find(text) ?: continue
+                if (match.matchMode == TriggerMatchMode.END && found.range.last != text.lastIndex) continue
+                val start = found.range.first
+                val end = found.range.last + 1
+                val args = if (found.groupValues.size > 1) found.groupValues[1] else found.value
+                TriggerSpan(
+                    trigger = match.trigger,
+                    matchStart = start,
+                    matchEnd = end,
+                    before = text.substring(0, start),
+                    after = text.substring(end),
+                    argsText = args,
+                    raw = found.value
+                )
+            } else {
+                TriggerSpanMatcher.match(text, match.trigger, match.matchMode, match.suffix)
+                    ?: continue
+            }
             return match.copy(span = span)
         }
         return null
@@ -734,7 +755,8 @@ internal class ModuleRuntime(
                         "any" -> TriggerMatchMode.ANY
                         else -> TriggerMatchMode.END
                     },
-                    autoClear = t.optBoolean("auto_clear", true)
+                    autoClear = t.optBoolean("auto_clear", true),
+                    pattern = t.optNonNullString("pattern")
                 )
             )
         }

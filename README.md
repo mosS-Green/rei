@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="playstore-icon.png" alt="Rei icon" width="96" />
+<img src="assets/rei-logo.svg" alt="Rei icon" width="96" />
 
 # Rei
 
@@ -50,7 +50,16 @@ Fork of [SwiftSlate](https://github.com/Musheer360/SwiftSlate) fully rebuilt by 
 | `.ping` | Smoke-test trigger routing through Python (`pong! 👋`). |
 | `.py` | Evaluate Python snippets via `.py [-s] <code>$`. |
 | `.dump` | Save the current screen node tree JSON into the RAM dump buffer. |
-| `.now` | Insert now-playing info via `.now$`, share a card via `.now -img$`, or commit a `512×512` WebP sticker via `.now -stk$` / `.now -stk2$`. |
+| `.rn` / `.irn` / `.srn` | Insert now-playing info (`.rn`), card image (`.irn`), or `512×512` WebP sticker (`.srn`) with "Listening to" caption — no `$` needed. |
+
+## Default Plugins
+
+| Plugin | Trigger | Behavior |
+|---|---|---|
+| `ytdlp` | `<url> .dl` | Download YouTube, YT Music, Facebook, or Instagram URLs (pre-merged, no ffmpeg). Clears URL+cmd, shows circular progress overlay with **Save** (Downloads) and **Share** (current chat via RAM, never saved to Downloads). Strips captions for IG/FB. |
+| `reminder` | `<text> HHMMr` / `HHMM+xr` | Set a reminder at 24h time (`+x` days optional, no `$` needed). Notification includes a **Snooze 10m** button. |
+| `calc` | `<expr>=` | Inline safe AST calculator triggered by ending with `=` (no `$` needed). |
+| `gif` | `.gif <query>.` | Opens a compact overlay above the input field to search Tenor/Giphy when a `.` is added (period is cleared). Selecting a GIF sends it and clears `.gif` and text after it. |
 
 Built-ins always run before plugin triggers.
 
@@ -79,7 +88,7 @@ See [**docs/plugins.md**](docs/plugins.md) for the full guide covering:
 
 ## Releases & Building
 
-- **CI & releases:** GitHub Actions runs `lint`, `test`, and `pytest` automatically. Updating `version.txt` on `main` or pushing a `v*` tag signs and publishes a release APK with a `.sha256` checksum and SLSA attestation. Pull requests upload a debug-signed side-by-side `Rei Preview` APK.
+- **CI & releases:** GitHub Actions runs `lint`, `test`, and `pytest` automatically. Pushing to `main` with a bracketed tag in the commit message (e.g. `[1.0.1]` or `[preview-1]`), updating `version.txt`, or pushing a `v*` tag signs and publishes a release APK with a `.sha256` checksum and SLSA attestation (tags containing `preview`/`alpha`/`beta`/`rc` are marked pre-release). Pull requests upload a debug-signed side-by-side `Rei Preview` APK.
 - **Requirements:** `minSdk = 24` (Android 7.0+), `arm64-v8a`. Accessibility screenshots and `MANAGE_EXTERNAL_STORAGE` require API 30+ (window capture API 34+); shade dismissal requires API 31+.
 - **Known OS behavior:** Android 13+ requires **App info → ⋮ → Allow restricted settings** for sideloaded accessibility services. Some banking apps restrict access while any accessibility service is enabled. Exempt Rei from battery optimization on aggressive OEM ROMs.
 

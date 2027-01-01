@@ -168,6 +168,9 @@ internal class PythonHost(context: Context) {
     fun dispatchNotificationCallback(notifId: Int, eventKind: String, actionId: String = ""): String? =
         callSdk("sdk.notifications", "dispatch_callback", notifId, eventKind, actionId)
 
+    fun dispatchOverlayCallback(overlayId: String, eventKind: String, actionId: String = ""): String? =
+        callSdk("sdk.overlay", "dispatch_callback", overlayId, eventKind, actionId)
+
     fun runTask(jobId: String, taskId: String, argsJson: String = "[]", kwargsJson: String = "{}"): String? =
         callSdk("sdk.loader", "run_task", jobId, taskId, argsJson, kwargsJson)
 

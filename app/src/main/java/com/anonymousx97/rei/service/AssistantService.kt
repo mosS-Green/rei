@@ -128,6 +128,22 @@ class AssistantService : AccessibilityService() {
     private val contextOverlay by lazy { ContextOverlay(this@AssistantService, handler) }
     private val promptOverlay by lazy { PromptOverlay(this@AssistantService, handler) }
     private val floatingPillOverlay by lazy { FloatingPillOverlay(this@AssistantService, handler) }
+    private val pluginOverlay by lazy {
+        PluginOverlay(
+            context = this@AssistantService,
+            handler = handler,
+            memStore = appRef.memStore,
+            onAction = { overlayId, eventKind, actionId ->
+                if (!isDestroyed && ::appRef.isInitialized) {
+                    appRef.backendExecutor.execute {
+                        if (!isDestroyed) {
+                            appRef.pythonHost.dispatchOverlayCallback(overlayId, eventKind, actionId)
+                        }
+                    }
+                }
+            }
+        )
+    }
 
     private val nodeHelper by lazy {
         NodeInputHelper(
@@ -179,6 +195,7 @@ class AssistantService : AccessibilityService() {
                     contextOverlay.dismiss()
                     promptOverlay.dismiss()
                     floatingPillOverlay.dismissAll()
+                    pluginOverlay.dismissAll()
                 }
                 if (::sessionCtx.isInitialized) sessionCtx.cancelActiveInsertJobs()
                 if (::appRef.isInitialized) {
@@ -384,7 +401,7 @@ class AssistantService : AccessibilityService() {
             securityGuard.registerListener(securityPrefsListener)
             moduleRuntime.overrides.registerRuntimeListener(modulePrefsListener)
             app.setSessionBridgeActions(
-                buildPythonSessionActions(sessionCtx, insertOps, sendOps, composerOps, screenshotCapture, overlayToast, imeCommiter)
+                buildPythonSessionActions(sessionCtx, insertOps, sendOps, composerOps, screenshotCapture, overlayToast, imeCommiter, pluginOverlay)
             )
             imeCommiter.attachRecoveryHook()
             imeCommiter.recoverPendingImeIfAny()
@@ -677,6 +694,7 @@ class AssistantService : AccessibilityService() {
         contextOverlay.dismiss()
         promptOverlay.dismiss()
         floatingPillOverlay.dismissAll()
+        pluginOverlay.dismissAll()
     }
 
     override fun onInterrupt() {
@@ -685,6 +703,7 @@ class AssistantService : AccessibilityService() {
         contextOverlay.dismiss()
         promptOverlay.dismiss()
         floatingPillOverlay.dismissAll()
+        pluginOverlay.dismissAll()
         overlayToast.dismiss()
     }
 
@@ -821,6 +840,7 @@ class AssistantService : AccessibilityService() {
         contextOverlay.dismiss()
         promptOverlay.dismiss()
         floatingPillOverlay.dismissAll()
+        pluginOverlay.dismissAll()
         overlayToast.dismiss()
         serviceScope.cancel()
         if (::appRef.isInitialized) appRef.setSessionBridgeActions(null)

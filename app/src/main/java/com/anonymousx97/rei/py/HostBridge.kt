@@ -129,6 +129,14 @@ internal interface SessionBridgeActions {
     fun showDialog(moduleId: String?, specJson: String): String =
         HostBridge.errJson(HostBridge.CODE_SERVICE_DISCONNECTED, "service_disconnected")
 
+    fun showOverlay(moduleId: String?, specJson: String): String =
+        HostBridge.errJson(HostBridge.CODE_SERVICE_DISCONNECTED, "service_disconnected")
+
+    fun dismissOverlay(overlayId: String): String =
+        HostBridge.okJson(false)
+
+    fun canDrawOverlay(): Boolean = false
+
     fun jobSchedule(moduleId: String?, specJson: String): String =
         HostBridge.errJson(HostBridge.CODE_SERVICE_DISCONNECTED, "service_disconnected")
 
@@ -367,6 +375,26 @@ class HostBridge internal constructor(
 
     fun memDelete(memId: String): String = okJson(memStore.remove(memId))
 
+    fun memPut(moduleId: String?, base64Data: String, mimeType: String, displayName: String): String {
+        guardRuntime(moduleId = moduleId)?.let { return it }
+        val bytes = try {
+            android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
+        } catch (_: Exception) {
+            return errJson(CODE_INVALID_ARGS, "invalid_base64")
+        }
+        if (bytes.isEmpty()) return errJson(CODE_INVALID_ARGS, "empty_data")
+        val actions = sessionActionsProvider()
+        val id = memStore.put(
+            bytes = bytes,
+            mimeType = mimeType.ifBlank { "application/octet-stream" },
+            displayName = displayName.ifBlank { "media.bin" },
+            moduleId = moduleId,
+            maxModuleBytes = moduleId?.let { actions.maxModuleRamBytes(it) },
+            maxGlobalBytes = actions.maxGlobalRamBytes()
+        ) ?: return errJson(CODE_QUOTA_EXCEEDED, "quota_exceeded")
+        return okJson(id)
+    }
+
     fun memShareUri(moduleId: String?, memId: String, targetPackage: String?): String {
         guardRuntime(moduleId = moduleId, pkg = targetPackage)?.let { return it }
         val (uri, err) = sessionActionsProvider().memShareUri(moduleId, memId, targetPackage)
@@ -573,6 +601,19 @@ class HostBridge internal constructor(
         requireOffMainThread()?.let { return it }
         return sessionActionsProvider().showDialog(moduleId, specJson)
     }
+
+    fun showOverlay(moduleId: String?, specJson: String): String {
+        guardRuntime(moduleId = moduleId)?.let { return it }
+        requireOffMainThread()?.let { return it }
+        return sessionActionsProvider().showOverlay(moduleId, specJson)
+    }
+
+    fun dismissOverlay(overlayId: String): String {
+        if (overlayId.isBlank()) return HostBridge.okJson(false)
+        return sessionActionsProvider().dismissOverlay(overlayId)
+    }
+
+    fun canDrawOverlay(): String = HostBridge.okJson(sessionActionsProvider().canDrawOverlay())
 
     fun jobSchedule(moduleId: String?, specJson: String): String {
         guardRuntime(moduleId = moduleId)?.let { return it }
