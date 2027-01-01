@@ -4,41 +4,17 @@ VERSION = "1.0.0"
 AUTHOR = "Rei"
 DESCRIPTION = "Set a reminder at end of text (HHMMr or HHMM+xr, no $ needed) with 10m snooze."
 ENABLED = True
-COMMANDS = ["r"]
+COMMANDS = []
 
 import datetime
 import re
 
 import sdk
 from sdk.errors import SdkError
-from sdk.notifications import NotificationButton
 
 s = sdk.app.session("*")
 
 _TIME_RE = re.compile(r"^(\d{2})(\d{2})(?:\+(\d{1,3}))?r$")
-_SNOOZE_SECONDS = 600
-
-
-def _show_reminder(text: str) -> None:
-    handle = None
-
-    def _snooze() -> None:
-        if handle is not None:
-            try:
-                handle.cancel()
-            except SdkError:
-                pass
-        sdk.jobs.after(_SNOOZE_SECONDS, _show_reminder, args=(text,), name="reminder_snooze")
-        sdk.toast("Snoozed for 10 min")
-
-    handle = sdk.show_notification(
-        title="Reminder",
-        body=text,
-        ongoing=False,
-        auto_cancel=True,
-        silent=False,
-        buttons=[NotificationButton("Snooze 10m", _snooze, id="snooze_10m")],
-    )
 
 
 def _compute_delay_seconds(hh: int, mm: int, days_ahead: int) -> tuple[float, datetime.datetime]:
@@ -74,7 +50,7 @@ def set_reminder(ctx):
 
     delay_s, target = _compute_delay_seconds(hh, mm, days_ahead)
     try:
-        sdk.jobs.after(int(delay_s), _show_reminder, args=(body,), name="reminder")
+        sdk.jobs.schedule("remind", args=[body], after_s=max(1, int(delay_s)), allow_multiple=True)
         ctx.clear_input()
         label = target.strftime("%H:%M") if target.date() == datetime.date.today() else target.strftime("%b %d %H:%M")
         sdk.toast(f"Reminder set for {label}")

@@ -14,6 +14,8 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -23,6 +25,7 @@ import com.anonymousx97.rei.mem.MemStore
 import com.anonymousx97.rei.mem.readStreamBoundedBytes
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Minimal on-demand `NotificationListenerService` skeleton.
@@ -44,7 +47,39 @@ class MediaNotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) = Unit
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        val posted = sbn ?: return
+        val pkg = posted.packageName ?: return
+        if (pkg != "com.whatsapp" && pkg != "com.whatsapp.w4b") return
+        val notif = posted.notification ?: return
+        if ((notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+        val app = application as? ReiApp ?: return
+        if (!app.isRuntimeReady || app.securityGuard.isPaused()) return
+        if (!app.moduleRuntime.hasEventListeners("com.whatsapp", "whatsapp_voice_note")) return
+
+        val extras = notif.extras ?: return
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val lower = text.lowercase()
+        val looksLikeVoiceNote = lower.contains("voice message") ||
+            lower.contains("voice note") ||
+            lower.contains("🎤") ||
+            lower.contains("audio (")
+        if (!looksLikeVoiceNote) return
+
+        val key = "${posted.key}:${posted.postTime}"
+        if (!recentVoiceKeys.add(key)) return
+        if (recentVoiceKeys.size > 32) recentVoiceKeys.clear()
+
+        // Wait briefly off-thread so WhatsApp finishes flushing the .opus file to disk.
+        voiceNoteHandler.postDelayed({
+            if (!app.isRuntimeReady || app.securityGuard.isPaused()) return@postDelayed
+            app.backendExecutor.execute {
+                if (!app.isRuntimeReady || app.securityGuard.isPaused()) return@execute
+                val payload = JSONObject().put("pkg", pkg).put("post_time", posted.postTime).toString()
+                app.moduleRuntime.dispatchEvent("com.whatsapp", "whatsapp_voice_note", payload)
+            }
+        }, 1_500L)
+    }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = Unit
 
@@ -55,6 +90,8 @@ class MediaNotificationListener : NotificationListenerService() {
 
         @Volatile
         private var instance: MediaNotificationListener? = null
+        private val voiceNoteHandler = Handler(Looper.getMainLooper())
+        private val recentVoiceKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         fun hasNotificationAccess(context: Context): Boolean = try {
             val flat = Settings.Secure.getString(

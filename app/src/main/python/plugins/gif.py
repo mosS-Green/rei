@@ -2,10 +2,10 @@ ID = "gif"
 NAME = "GIF & Sticker Search"
 VERSION = "1.0.0"
 AUTHOR = "Rei"
-DESCRIPTION = "Search GIFs/stickers with .gif <query>. (no $ needed) using Tenor or Giphy."
+DESCRIPTION = "Search GIFs/stickers with .gif <query>. (no $ needed) using Klipy or Giphy."
 ENABLED = True
 COMMANDS = ["gif"]
-ENV = ["TENOR_API_KEY", "GIPHY_API_KEY"]
+ENV = ["KLIPY_API_KEY", "GIPHY_API_KEY"]
 
 import json
 import urllib.parse
@@ -34,16 +34,19 @@ def _fetch_bytes(url: str) -> bytes:
         return resp.read()
 
 
-def _search_tenor(query: str, key: str) -> list[dict[str, str]]:
-    params = urllib.parse.urlencode({"q": query, "key": key, "limit": _MAX_RESULTS, "media_filter": "tinygif,gif"})
-    data = _fetch_json(f"https://tenor.googleapis.com/v2/search?{params}")
+def _search_klipy(query: str, key: str) -> list[dict[str, str]]:
+    params = urllib.parse.urlencode({"q": query, "per_page": _MAX_RESULTS})
+    data = _fetch_json(f"https://api.klipy.com/api/v1/{urllib.parse.quote(key, safe='')}/gifs/search?{params}")
+    raw_items = (data.get("data") or {}).get("data") if isinstance(data.get("data"), dict) else data.get("data")
     results: list[dict[str, str]] = []
-    for item in data.get("results") or []:
-        fmts = item.get("media_formats") or {}
-        thumb = (fmts.get("tinygif") or {}).get("url")
-        full = (fmts.get("gif") or {}).get("url") or thumb
+    for item in raw_items or []:
+        files = item.get("file") or {}
+        sm = (files.get("sm") or {}).get("gif") or (files.get("xs") or {}).get("gif") or {}
+        hd = (files.get("hd") or {}).get("gif") or (files.get("md") or {}).get("gif") or sm
+        thumb = sm.get("url")
+        full = hd.get("url") or thumb
         if thumb and full:
-            results.append({"id": str(item.get("id") or len(results)), "thumb": thumb, "url": full, "label": item.get("content_description") or query})
+            results.append({"id": str(item.get("slug") or item.get("id") or len(results)), "thumb": thumb, "url": full, "label": item.get("title") or query})
     return results
 
 
@@ -61,20 +64,20 @@ def _search_giphy(query: str, key: str) -> list[dict[str, str]]:
 
 
 def _search(query: str) -> tuple[list[dict[str, str]], str | None]:
-    tenor_key = (sdk.env.get("TENOR_API_KEY") or "").strip()
+    klipy_key = (sdk.env.get("KLIPY_API_KEY") or "").strip()
     giphy_key = (sdk.env.get("GIPHY_API_KEY") or "").strip()
-    if tenor_key:
+    if klipy_key:
         try:
-            return _search_tenor(query, tenor_key), None
+            return _search_klipy(query, klipy_key), None
         except Exception as exc:
             if not giphy_key:
-                return [], f"Tenor error: {exc}"
+                return [], f"Klipy error: {exc}"
     if giphy_key:
         try:
             return _search_giphy(query, giphy_key), None
         except Exception as exc:
             return [], f"Giphy error: {exc}"
-    return [], "Set TENOR_API_KEY or GIPHY_API_KEY in Modules → gif → Env"
+    return [], "Set KLIPY_API_KEY or GIPHY_API_KEY in Modules → gif → Env"
 
 
 @s.cmd("gif", match="end", suffix=None, auto_clear=False)

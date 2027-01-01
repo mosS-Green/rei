@@ -156,25 +156,31 @@ def download_media(ctx):
         sdk.toast(f"Download failed: {exc}")
         return
 
+    shared_out = False
+
     def _do_save() -> None:
         try:
-            sdk.storage.write_media(f"Download/{filename}", mem_id)
-            sdk.toast(f"Saved {filename}")
+            sdk.storage.write_media(f"Download/Rei/{filename}", mem_id)
+            sdk.toast(f"Saved Download/Rei/{filename}")
         except SdkError as err:
             sdk.toast(f"Save failed: {err.reason}")
         finally:
             _cleanup_mem(mem_id)
 
     def _do_share() -> None:
+        nonlocal shared_out
         try:
+            # Keep mem_id alive in RAM until MemStore TTL expires so the target app can read the URI.
+            shared_out = True
             sdk.mem.share(mem_id, target_package=target_pkg, caption=None if strip_caption else caption)
         except SdkError as err:
-            sdk.toast(f"Share failed: {err.reason}")
-        finally:
+            shared_out = False
             _cleanup_mem(mem_id)
+            sdk.toast(f"Share failed: {err.reason}")
 
     def _do_dismiss() -> None:
-        _cleanup_mem(mem_id)
+        if not shared_out:
+            _cleanup_mem(mem_id)
 
     sdk.overlay.show(
         _OVERLAY_ID,

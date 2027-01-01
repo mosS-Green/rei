@@ -99,8 +99,8 @@ fun SwiftSlateMainScreen(vm: SwiftSlateViewModel = viewModel()) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.background,
-                tonalElevation = 0.dp
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 2.dp
             ) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
@@ -110,7 +110,14 @@ fun SwiftSlateMainScreen(vm: SwiftSlateViewModel = viewModel()) {
                                 contentDescription = stringResource(tab.titleRes)
                             )
                         },
-                        label = null,
+                        label = {
+                            Text(
+                                text = stringResource(tab.titleRes),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        },
+                        alwaysShowLabel = true,
                         selected = selectedTab == tab,
                         onClick = {
                             if (selectedTab != tab) {
@@ -119,9 +126,11 @@ fun SwiftSlateMainScreen(vm: SwiftSlateViewModel = viewModel()) {
                             }
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }

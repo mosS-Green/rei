@@ -3,6 +3,7 @@ package com.anonymousx97.rei.storage
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
@@ -35,7 +36,8 @@ internal data class StorageEntry(
 internal class ConfinedStorage(
     private val allowedRoot: File,
     private val blockedDirs: List<File> = emptyList(),
-    private val permissionGranted: () -> Boolean = { true }
+    private val permissionGranted: () -> Boolean = { true },
+    private val onFileWritten: (File, String) -> Unit = { _, _ -> }
 ) {
     companion object {
         const val DEFAULT_MAX_LIST_ENTRIES = 200
@@ -65,7 +67,13 @@ internal class ConfinedStorage(
             return ConfinedStorage(
                 allowedRoot = root,
                 blockedDirs = blocked,
-                permissionGranted = { hasStoragePermission(appCtx) }
+                permissionGranted = { hasStoragePermission(appCtx) },
+                onFileWritten = { file, mime ->
+                    try {
+                        MediaScannerConnection.scanFile(appCtx, arrayOf(file.path), arrayOf(mime), null)
+                    } catch (_: Exception) {
+                    }
+                }
             )
         }
 
@@ -239,6 +247,7 @@ internal class ConfinedStorage(
                 fos.write(entry.bytes)
                 fos.flush()
             }
+            onFileWritten(rechecked, entry.mimeType.ifBlank { guessMimeType(rechecked.name) })
             true to null
         } catch (_: Exception) {
             false to "write failed"

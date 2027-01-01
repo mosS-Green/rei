@@ -59,7 +59,8 @@ Fork of [SwiftSlate](https://github.com/Musheer360/SwiftSlate) fully rebuilt by 
 | `ytdlp` | `<url> .dl` | Download YouTube, YT Music, Facebook, or Instagram URLs (pre-merged, no ffmpeg). Clears URL+cmd, shows circular progress overlay with **Save** (Downloads) and **Share** (current chat via RAM, never saved to Downloads). Strips captions for IG/FB. |
 | `reminder` | `<text> HHMMr` / `HHMM+xr` | Set a reminder at 24h time (`+x` days optional, no `$` needed). Notification includes a **Snooze 10m** button. |
 | `calc` | `<expr>=` | Inline safe AST calculator triggered by ending with `=` (no `$` needed). |
-| `gif` | `.gif <query>.` | Opens a compact overlay above the input field to search Tenor/Giphy when a `.` is added (period is cleared). Selecting a GIF sends it and clears `.gif` and text after it. |
+| `gif` | `.gif <query>.` | Opens a compact overlay above the input field to search Klipy/Giphy when a `.` is added (period is cleared). Selecting a GIF sends it and clears `.gif` and text after it. |
+| `transcribe` | *(automatic)* | Listens for incoming WhatsApp voice notes, reads the audio from local storage, transcribes via Gemini (`gemini-3.1-flash-lite`) with 3s/5s retries, and shows a notification with a **Copy** button that dismisses it. API key is set in **Modules → transcribe → Env** (`GEMINI_API_KEY`). |
 
 Built-ins always run before plugin triggers.
 

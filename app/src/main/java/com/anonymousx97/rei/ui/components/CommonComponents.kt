@@ -13,18 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
 /**
- * @param contentPadding inner padding. Defaults to the shared [SlateRhythm] so every
- *   card on every tab agrees; pass a value only to deliberately deviate.
- * @param verticalArrangement how children are distributed. Only meaningful together
- *   with [fillHeight].
+ * Elevated tonal Material 3 container card shared across all tabs.
  */
 @Composable
 fun SlateCard(
@@ -37,9 +34,10 @@ fun SlateCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = border,
+        tonalElevation = 1.dp,
         shadowElevation = 0.dp
     ) {
         Column(
@@ -53,8 +51,7 @@ fun SlateCard(
 }
 
 /**
- * The page heading. Size and the gap below it come from the shared [SlateRhythm], so
- * all four tabs start at the same baseline and their first cards line up.
+ * Page heading styled with the Material 3 headline scale and shared [SlateRhythm] baseline.
  */
 @Composable
 fun ScreenTitle(
@@ -66,6 +63,7 @@ fun ScreenTitle(
 ) {
     Text(
         text = title,
+        style = MaterialTheme.typography.headlineMedium,
         fontSize = fontSize,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
@@ -106,11 +104,13 @@ fun SlateTextField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
     )
 }
@@ -118,8 +118,8 @@ fun SlateTextField(
 @Composable
 fun SlateDivider() {
     HorizontalDivider(
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline
+        thickness = 0.75.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     )
 }
 
@@ -131,8 +131,8 @@ fun SlateItemCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier.padding(contentPadding),
@@ -143,9 +143,7 @@ fun SlateItemCard(
 }
 
 /**
- * Shared Active / Paused / Inactive status pill with a colored indicator dot.
- * Uses [MaterialTheme.colorScheme.tertiary] (green) when active so the state
- * reads clearly at a glance across Dashboard, Modules, and Tasks.
+ * Shared Active / Paused / Inactive Material 3 pill chip with indicator dot.
  */
 @Composable
 fun StatusPillChip(
@@ -155,36 +153,35 @@ fun StatusPillChip(
     modifier: Modifier = Modifier,
     isError: Boolean = false
 ) {
-    val rhythm = LocalSlateRhythm.current
     val dotColor = when {
         isError -> MaterialTheme.colorScheme.error
-        active -> MaterialTheme.colorScheme.tertiary
+        active -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val containerColor = when {
         isError -> MaterialTheme.colorScheme.errorContainer
-        active -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        active -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
     val borderColor = when {
-        isError -> MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-        active -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
-        else -> MaterialTheme.colorScheme.outline
+        isError -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+        active -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        else -> MaterialTheme.colorScheme.outlineVariant
     }
     val textColor = when {
         isError -> MaterialTheme.colorScheme.onErrorContainer
-        active -> MaterialTheme.colorScheme.onSurface
+        active -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.defaultMinSize(minHeight = 36.dp),
+        shape = CircleShape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -193,11 +190,10 @@ fun StatusPillChip(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Spacer(modifier = Modifier.width(7.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
-                fontSize = rhythm.captionSize,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge,
                 color = textColor,
                 maxLines = 1
             )

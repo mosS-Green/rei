@@ -81,7 +81,12 @@ class ModuleStore(val pythonRoot: File) {
             "ytdlp" to "ytdlp.py",
             "reminder" to "reminder.py",
             "calc" to "calc.py",
-            "gif" to "gif.py"
+            "gif" to "gif.py",
+            "transcribe" to "transcribe.py"
+        )
+
+        val DEFAULT_TASKS: Map<String, String> = mapOf(
+            "remind" to "remind.py"
         )
 
         val DEFAULT_BUNDLED_ADAPTERS: Map<String, String> = mapOf(
@@ -93,6 +98,7 @@ class ModuleStore(val pythonRoot: File) {
     val sdkRoot: File get() = File(pythonRoot, SDK_DIR)
     val builtinsRoot: File get() = File(pythonRoot, BUILTINS_DIR)
     val pluginsRoot: File get() = File(pythonRoot, PLUGINS_DIR)
+    val tasksRoot: File get() = File(pythonRoot, TASKS_DIR)
     val adaptersRoot: File get() = File(pythonRoot, ADAPTERS_DIR)
     val packagesRoot: File get() = File(pythonRoot, PACKAGES_DIR)
 
@@ -101,6 +107,7 @@ class ModuleStore(val pythonRoot: File) {
         seedResourceMapLocked(sdkRoot, SDK_FILES.associateWith { "/sdk/$it" })
         seedResourceMapLocked(builtinsRoot, DEFAULT_BUILTINS.values.associateWith { "/builtins/$it" })
         seedResourceMapLocked(pluginsRoot, DEFAULT_PLUGINS.values.associateWith { "/plugins/$it" })
+        seedResourceMapLocked(tasksRoot, DEFAULT_TASKS.values.associateWith { "/tasks/$it" })
         seedResourceMapLocked(adaptersRoot, DEFAULT_BUNDLED_ADAPTERS.entries.associate { (pkg, res) -> "$pkg.py" to res })
     }
 
@@ -123,6 +130,7 @@ class ModuleStore(val pythonRoot: File) {
             Triple(SDK_DIR, sdkRoot, SDK_FILES.associateWith { "/sdk/$it" }),
             Triple(BUILTINS_DIR, builtinsRoot, DEFAULT_BUILTINS.values.associateWith { "/builtins/$it" }),
             Triple(PLUGINS_DIR, pluginsRoot, DEFAULT_PLUGINS.values.associateWith { "/plugins/$it" }),
+            Triple(TASKS_DIR, tasksRoot, DEFAULT_TASKS.values.associateWith { "/tasks/$it" }),
             Triple(ADAPTERS_DIR, adaptersRoot, DEFAULT_BUNDLED_ADAPTERS.entries.associate { (pkg, res) -> "$pkg.py" to res })
         )
 
@@ -166,6 +174,7 @@ class ModuleStore(val pythonRoot: File) {
         for (name in SDK_FILES) put("$SDK_DIR/$name", "/sdk/$name")
         for (name in DEFAULT_BUILTINS.values) put("$BUILTINS_DIR/$name", "/builtins/$name")
         for (name in DEFAULT_PLUGINS.values) put("$PLUGINS_DIR/$name", "/plugins/$name")
+        for (name in DEFAULT_TASKS.values) put("$TASKS_DIR/$name", "/tasks/$name")
         for ((pkg, res) in DEFAULT_BUNDLED_ADAPTERS) put("$ADAPTERS_DIR/$pkg.py", res)
     }
 
