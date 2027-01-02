@@ -389,11 +389,12 @@ internal class PluginOverlay(
                 val inputBounds = anchorBounds?.input
                 val span = PromptStyle.snapSpanIfNearFullWidth(
                     PromptStyle.computeAnchorSpan(
-                        input = inputBounds,
-                        window = anchorBounds?.window,
-                        hostWidthPx = dm.widthPixels,
+                        anchor = inputBounds,
+                        windowLeftPx = 0,
+                        windowWidthPx = dm.widthPixels,
                         sideMarginPx = dp(12),
-                        minWidthPx = dp(240)
+                        minWidthPx = dp(240),
+                        fallbackMaxWidthPx = resolveCardWidth()
                     ),
                     dm.widthPixels
                 )
