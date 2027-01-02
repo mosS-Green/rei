@@ -174,7 +174,7 @@ internal fun buildPythonSessionActions(
         val anchor = try {
             val wantInput = org.json.JSONObject(specJson).optString("anchor", "bottom").equals("input", ignoreCase = true)
             if (wantInput && Looper.myLooper() != Looper.getMainLooper()) {
-                PromptAnchorResolver.resolve(ctx.service, ctx.screenBridge, null).input
+                PromptAnchorResolver.resolve(ctx.service, ctx.screenBridge, null)
             } else null
         } catch (_: Exception) {
             null

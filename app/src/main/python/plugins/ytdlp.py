@@ -90,7 +90,7 @@ def download_media(ctx):
         title="Downloading…",
         subtitle="Preparing stream",
         progress=(0, 100, True),
-        anchor="bottom",
+        anchor="top",
         timeout_ms=180_000,
     )
 
@@ -103,6 +103,7 @@ def download_media(ctx):
 
     mem_id: str | None = None
     filename = "video.mp4"
+    mime_type = "video/mp4"
     caption: str | None = None
 
     def _on_progress(d: dict) -> None:
@@ -117,7 +118,7 @@ def download_media(ctx):
                 title="Downloading…",
                 subtitle=f"{int(pct)}%",
                 progress=(pct, 100.0, False),
-                anchor="bottom",
+                anchor="top",
                 timeout_ms=180_000,
             )
 
@@ -170,13 +171,18 @@ def download_media(ctx):
     def _do_share() -> None:
         nonlocal shared_out
         try:
-            # Keep mem_id alive in RAM until MemStore TTL expires so the target app can read the URI.
-            shared_out = True
-            sdk.mem.share(mem_id, target_package=target_pkg, caption=None if strip_caption else caption)
-        except SdkError as err:
-            shared_out = False
+            # Prefer direct IME commitContent insert; fall back to Share sheet if unsupported.
+            sdk.commit_media(mem_id, mime_type=mime_type, target_package=target_pkg, description=filename)
             _cleanup_mem(mem_id)
-            sdk.toast(f"Share failed: {err.reason}")
+        except SdkError:
+            try:
+                # Keep mem_id alive in RAM until MemStore TTL expires so the target app can read the URI.
+                shared_out = True
+                sdk.mem.share(mem_id, target_package=target_pkg, caption=None if strip_caption else caption)
+            except SdkError as err:
+                shared_out = False
+                _cleanup_mem(mem_id)
+                sdk.toast(f"Share failed: {err.reason}")
 
     def _do_dismiss() -> None:
         if not shared_out:
@@ -191,7 +197,7 @@ def download_media(ctx):
             OverlayButton("Share", _do_share, id="share", style="filled"),
         ],
         on_dismiss=_do_dismiss,
-        anchor="bottom",
+        anchor="top",
         dismiss_on_action=True,
         timeout_ms=120_000,
     )

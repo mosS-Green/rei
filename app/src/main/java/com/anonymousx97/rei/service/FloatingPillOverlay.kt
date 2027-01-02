@@ -85,25 +85,32 @@ internal class FloatingPillOverlay(private val context: Context, private val han
         removeWorkingViewOnly()
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
 
-        val spinner = ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
-            isIndeterminate = true
-            indeterminateTintList = ColorStateList.valueOf(Color.WHITE)
+        val pal = PromptStyle.palette(context)
+        val spinner = CircularProgressView(
+            context = context,
+            trackColor = pal.surfaceVariant,
+            indicatorColor = pal.primary,
+            strokeDp = 2.5f
+        ).apply {
+            setState(0f, isIndeterminate = true)
         }
         val text = TextView(context).apply {
             this.text = label
-            setTextColor(Color.WHITE)
+            setTextColor(pal.onSurface)
             textSize = 12f
         }
         val pill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            alpha = 0.90f
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            elevation = dp(6).toFloat()
+            setPadding(dp(12), dp(7), dp(14), dp(7))
             background = GradientDrawable().apply {
-                setColor(SlateToastTokens.BACKGROUND_ARGB)
+                setColor(pal.cardBg)
                 cornerRadius = dp(999).toFloat()
+                setStroke(dp(1), pal.outline)
             }
-            addView(spinner, LinearLayout.LayoutParams(dp(14), dp(14)))
+            PromptStyle.disableForceDarkIfSupported(this)
+            addView(spinner, LinearLayout.LayoutParams(dp(18), dp(18)))
             addView(
                 text,
                 LinearLayout.LayoutParams(

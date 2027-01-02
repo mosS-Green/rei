@@ -81,7 +81,6 @@ class ModuleStore(val pythonRoot: File) {
             "ytdlp" to "ytdlp.py",
             "reminder" to "reminder.py",
             "calc" to "calc.py",
-            "gif" to "gif.py",
             "transcribe" to "transcribe.py"
         )
 

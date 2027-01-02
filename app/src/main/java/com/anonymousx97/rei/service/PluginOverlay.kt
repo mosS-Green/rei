@@ -84,7 +84,7 @@ internal class PluginOverlay(
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         }
 
-    fun show(specJson: String, anchorBounds: SnapshotBounds? = null): Boolean {
+    fun show(specJson: String, anchorBounds: PromptStyle.PromptAnchor? = null): Boolean {
         val spec = try {
             JSONObject(specJson)
         } catch (_: Exception) {
@@ -108,7 +108,7 @@ internal class PluginOverlay(
         }
     }
 
-    private fun showOnMain(id: String, spec: JSONObject, anchorBounds: SnapshotBounds?) {
+    private fun showOnMain(id: String, spec: JSONObject, anchorBounds: PromptStyle.PromptAnchor?) {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         val pal = PromptStyle.palette(context)
         val accent = resolveAccentColor(pal.primary)
@@ -374,7 +374,7 @@ internal class PluginOverlay(
     private fun applyLayoutParams(
         params: WindowManager.LayoutParams,
         anchor: String,
-        anchorBounds: SnapshotBounds?
+        anchorBounds: PromptStyle.PromptAnchor?
     ) {
         val dm = context.resources.displayMetrics
         params.type = overlayWindowType()
@@ -383,20 +383,29 @@ internal class PluginOverlay(
                 params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 params.x = 0
                 params.y = dp(48)
-                params.width = resolveCardWidth()
+                params.width = (dm.widthPixels - dp(32)).coerceIn(dp(220), dp(380))
             }
             "input" -> {
-                if (anchorBounds != null && anchorBounds.right > anchorBounds.left && anchorBounds.top > 0) {
-                    params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    params.x = 0
-                    val distFromBottom = (dm.heightPixels - anchorBounds.top + dp(8)).coerceIn(dp(64), dm.heightPixels - dp(120))
-                    params.y = distFromBottom
-                    params.width = (anchorBounds.right - anchorBounds.left).coerceIn(dp(260), dm.widthPixels - dp(24))
+                val inputBounds = anchorBounds?.input
+                val span = PromptStyle.snapSpanIfNearFullWidth(
+                    PromptStyle.computeAnchorSpan(
+                        input = inputBounds,
+                        window = anchorBounds?.window,
+                        hostWidthPx = dm.widthPixels,
+                        sideMarginPx = dp(12),
+                        minWidthPx = dp(240)
+                    ),
+                    dm.widthPixels
+                )
+                params.width = span.width
+                if (inputBounds != null && inputBounds.top > 0) {
+                    params.gravity = Gravity.BOTTOM or Gravity.START
+                    params.x = span.left
+                    params.y = (dm.heightPixels - inputBounds.top + dp(8)).coerceIn(dp(64), dm.heightPixels - dp(120))
                 } else {
                     params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                     params.x = 0
                     params.y = dp(88)
-                    params.width = resolveCardWidth()
                 }
             }
             else -> {

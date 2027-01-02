@@ -4,13 +4,17 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.provider.Settings
 import android.view.View
 import android.view.animation.LinearInterpolator
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Lightweight Material 3 Expressive circular progress indicator with rounded caps.
+ * Lightweight Material 3 Expressive wavy/squiggle circular progress indicator with rounded caps.
  * Supports determinate (0..100%) and indeterminate spinning modes while respecting
  * the system reduced-motion setting (`ANIMATOR_DURATION_SCALE == 0`).
  */
@@ -22,7 +26,9 @@ internal class CircularProgressView(
 ) : View(context) {
 
     private val strokePx = context.dp(strokeDp.toInt().coerceAtLeast(2)).toFloat()
+    private val waveAmpPx = (strokePx * 0.48f).coerceAtLeast(1.5f)
     private val arcRect = RectF()
+    private val wavePath = Path()
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = strokePx
@@ -33,12 +39,14 @@ internal class CircularProgressView(
         style = Paint.Style.STROKE
         strokeWidth = strokePx
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
         color = indicatorColor
     }
 
     private var progressFraction: Float = 0f
     private var indeterminate: Boolean = true
     private var spinAngle: Float = 0f
+    private var wavePhase: Float = 0f
     private var spinner: ValueAnimator? = null
 
     private fun isReducedMotion(): Boolean = try {
@@ -56,7 +64,7 @@ internal class CircularProgressView(
         if (progressFraction == clamped && indeterminate == isIndeterminate) return
         progressFraction = clamped
         indeterminate = isIndeterminate
-        if (indeterminate && isAttachedToWindow && !isReducedMotion()) {
+        if (isAttachedToWindow && !isReducedMotion()) {
             startSpinner()
         } else {
             stopSpinner()
@@ -66,7 +74,7 @@ internal class CircularProgressView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (indeterminate && !isReducedMotion()) startSpinner()
+        if (!isReducedMotion()) startSpinner()
     }
 
     override fun onDetachedFromWindow() {
@@ -76,12 +84,14 @@ internal class CircularProgressView(
 
     private fun startSpinner() {
         if (spinner != null) return
-        spinner = ValueAnimator.ofFloat(0f, 360f).apply {
-            duration = 1_100L
+        spinner = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1_200L
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener {
-                spinAngle = it.animatedValue as Float
+                val t = it.animatedValue as Float
+                spinAngle = t * 360f
+                wavePhase = t * (2f * PI.toFloat())
                 invalidate()
             }
             start()
@@ -93,16 +103,37 @@ internal class CircularProgressView(
         spinner = null
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val inset = strokePx / 2f + 1f
-        arcRect.set(inset, inset, width - inset, height - inset)
-        canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
-        if (indeterminate) {
-            val start = if (isReducedMotion()) -90f else spinAngle - 90f
-            canvas.drawArc(arcRect, start, 100f, false, indicatorPaint)
-        } else {
-            val sweep = (progressFraction * 360f).coerceAtLeast(4f)
-            canvas.drawArc(arcRect, -90f, sweep, false, indicatorPaint)
+    private fun buildWavyArc(cx: Float, cy: Float, baseR: Float, startDeg: Float, sweepDeg: Float, phase: Float) {
+        wavePath.reset()
+        val steps = (sweepDeg / 3f).toInt().coerceIn(16, 120)
+        val waves = 9f
+        for (i in 0..steps) {
+            val frac = i.toFloat() / steps
+            val angleRad = Math.toRadians((startDeg + sweepDeg * frac).toDouble())
+            val r = baseR + waveAmpPx * sin(waves * angleRad + phase).toFloat()
+            val x = cx + r * cos(angleRad).toFloat()
+            val y = cy + r * sin(angleRad).toFloat()
+            if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
         }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val inset = strokePx / 2f + waveAmpPx + 1f
+        val radius = (minOf(width, height) / 2f - inset).coerceAtLeast(2f)
+        arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
+        canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
+
+        val reduced = isReducedMotion()
+        val phase = if (reduced) 0f else wavePhase
+        if (indeterminate) {
+            val start = if (reduced) -90f else spinAngle - 90f
+            buildWavyArc(cx, cy, radius, start, 120f, phase)
+        } else {
+            val sweep = (progressFraction * 360f).coerceAtLeast(6f)
+            buildWavyArc(cx, cy, radius, -90f, sweep, phase)
+        }
+        canvas.drawPath(wavePath, indicatorPaint)
     }
 }
